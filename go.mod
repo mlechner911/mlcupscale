@@ -2,6 +2,8 @@ module upscale-service
 
 go 1.24.2
 
+toolchain go1.25.13
+
 require (
 	github.com/gin-gonic/gin v1.11.0
 	golang.org/x/image v0.35.0
