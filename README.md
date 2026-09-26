@@ -90,3 +90,10 @@ Refer to **[API User Guide](docs/API_GUIDE.md)** for more details.
 
 MIT License - Copyright (c) 2026 Michael Lechner
 Real-ESRGAN core by xinntao.
+
+## Who is "Claude" in the commits?
+
+Some commits in this repository are co-authored by Claude, Anthropic's AI
+model. It helps write code, keeps our documentation and backlog up to date and
+digs through failing builds — every change is reviewed before it is merged.
+We don't hide it: [how we work with Claude](https://mlcgo.eu/ai/en.html).
