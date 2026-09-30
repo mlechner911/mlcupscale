@@ -78,3 +78,7 @@ test_upscaled.png
 /*.onnx
 /client
 /server
+
+# private Klone (dochub-cli mlcai attach) — nicht Teil dieses Repos
+/.mlcai/
+/mlcprodweb/
