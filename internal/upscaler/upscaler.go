@@ -333,7 +333,10 @@ func (s *Service) Upscale(ctx context.Context, req Request, onProgress func(int)
         return nil, fmt.Errorf("failed to start command: %w", err)
     }
 
-    // Parse progress in a goroutine
+    // Parse progress in a goroutine. The last lines are kept for the
+    // error message: when the engine fails or crashes, they say why.
+    const keepLines = 20
+    var lastLines []string
     var wg sync.WaitGroup
     wg.Add(1)
     go func() {
@@ -344,6 +347,10 @@ func (s *Service) Upscale(ctx context.Context, req Request, onProgress func(int)
 
         for scanner.Scan() {
             line := scanner.Text()
+            lastLines = append(lastLines, line)
+            if len(lastLines) > keepLines {
+                lastLines = lastLines[1:]
+            }
             // Debug: Log binary output
             fmt.Println("Upscaler Output:", line)
 
@@ -362,12 +369,13 @@ func (s *Service) Upscale(ctx context.Context, req Request, onProgress func(int)
         }
     }()
 
-    // Wait for completion
-    if err := cmd.Wait(); err != nil {
-        return nil, fmt.Errorf("upscale failed: %w", err)
-    }
-
+    // Read the pipe to the end before Wait: Wait closes it, and the
+    // last lines — the interesting ones on failure — got lost.
     wg.Wait()
+    if err := cmd.Wait(); err != nil {
+        // err is "exit status N" or "signal: bus error" etc.
+        return nil, fmt.Errorf("upscale failed: %w\nengine output:\n%s", err, strings.Join(lastLines, "\n"))
+    }
 
     // Get output size
     outputSize, err := s.getImageSize(req.OutputPath)
