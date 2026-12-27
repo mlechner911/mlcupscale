@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"flag"
@@ -55,7 +56,7 @@ func main() {
 
 	fmt.Printf("Preparing environment in %s...\n", baseDir)
 	if err := extractAssets(binDir, modelDir); err != nil {
-		fmt.Printf("Error preparing environment: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error preparing environment: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -96,7 +97,7 @@ func main() {
 	ctx := context.Background()
 	result, err := svc.Upscale(ctx, req, onProgress)
 	if err != nil {
-		fmt.Printf("\nError: %v\n", err)
+		fmt.Fprintf(os.Stderr, "\nError: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -143,18 +144,49 @@ func extractAssets(binDir, modelDir string) error {
 	return nil
 }
 
+// copyEmbed extracts an embedded file to dst so that two runs at once
+// cannot break each other.
+//
+// It used to overwrite dst on every start with os.WriteFile. While a
+// second run was still executing realesrgan-ncnn-vulkan, that failed
+// with "text file busy" and the new run exited 1 (seen in the
+// OpticScript showcase render, B-20260930-01 there). Now:
+//   - an identical file is left alone (the common case),
+//   - a different one is written to a temp name and renamed over dst;
+//     the rename is atomic and allowed while the old file runs (Unix).
 func copyEmbed(src, dst string, mode os.FileMode) error {
-	// Check if already exists and size matches to avoid re-extracting
-	if _, err := os.Stat(dst); err == nil {
-		// For simplicity, we just overwrite if it's a small binary or if we want to be sure
-		// but a real tool might check version/hash.
-	}
-
 	data, err := assets.ReadFile(src)
 	if err != nil {
 		return err
 	}
+	if cur, err := os.ReadFile(dst); err == nil && bytes.Equal(cur, data) {
+		return nil
+	}
 
-	return os.WriteFile(dst, data, mode)
+	tmp, err := os.CreateTemp(filepath.Dir(dst), filepath.Base(dst)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // no-op after a successful rename
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), mode); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), dst); err != nil {
+		// Windows refuses to replace a running .exe. The old copy still
+		// works; a newer one arrives with the next run that finds it idle.
+		if _, statErr := os.Stat(dst); statErr == nil {
+			fmt.Fprintf(os.Stderr, "note: keeping %s (in use): %v\n", dst, err)
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
