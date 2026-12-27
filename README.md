@@ -1,5 +1,10 @@
 # Image Upscale Service
 
+> [!CAUTION]
+> **This project is retired.** 1.0.5 is the last version; there will be no further fixes or updates.
+> Upscaling moves to **[MLC SD](https://mlcgo.eu/products/mlcsd/)**, which offers newer models behind the
+> OpenAI-compatible `/v1/images/edits` endpoint, starting with version 0.8.0.
+
 > **[mlcgo.eu](https://mlcgo.eu)** — tools, libraries and manuals · [Product page](https://mlcgo.eu/products/mlcupscale/)
 
 
@@ -7,7 +12,7 @@ A high-performance, containerized REST API and standalone CLI for AI-based image
 
 ![Go Version](https://img.shields.io/badge/Go-1.24-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Status](https://img.shields.io/badge/Status-Beta-orange)
+![Status](https://img.shields.io/badge/Status-Retired-lightgrey)
 
 ## Why?
 
@@ -94,7 +99,9 @@ Refer to **[API User Guide](docs/API_GUIDE.md)** for more details.
 MIT License - Copyright (c) 2026 Michael Lechner
 Real-ESRGAN core by xinntao.
 
-<!-- mlcai-private -->
-## Project documentation (`.mlcai/`)
+## Who is "Claude" in the commits?
 
-`.mlcai/` is a **private git submodule**: internal planning, backlog and work notes, maintained with the MLC Doc Hub. It is not publicly accessible — clone **without** `--recurse-submodules`; the build does not need it. Links into `.mlcai/` only work with access (`git submodule update --init .mlcai`).
+Some commits in this repository are co-authored by Claude, Anthropic's AI
+model. It helps write code, keeps our documentation and backlog up to date and
+digs through failing builds — every change is reviewed before it is merged.
+We don't hide it: [how we work with Claude](https://mlcgo.eu/ai/en.html).
