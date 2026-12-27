@@ -76,7 +76,7 @@ Section "MLC Upscale" SecMain
 
   SetOutPath "$INSTDIR"
 
-  ; Core Binaries
+  ; Core Binaries (Server, Client and Tray)
   File "/oname=upscale-server.exe" "../../build/upscale-server-windows-amd64.exe"
   File "/oname=upscale-client.exe" "../../build/upscale-client-windows-amd64.exe"
   File "/oname=upscale-tray.exe" "../../build/upscale-tray-windows-amd64.exe"
@@ -88,9 +88,12 @@ Section "MLC Upscale" SecMain
   SetOutPath "$INSTDIR\config"
   File "/oname=config.yaml" "../../config/config.windows.yaml"
 
-  ; Models
+  ; Models (Include all required model files)
   SetOutPath "$INSTDIR\models"
   File /r "../../models\*.*"
+
+  ; Embedded CLI (if available) - not part of server build
+  File "/oname=mlcupscale-cli.exe" "../../build/mlcupscale-cli-windows.exe"
 
   ; Data Directories
   CreateDirectory "$INSTDIR\data\uploads"
@@ -122,6 +125,8 @@ Section "MLC Upscale" SecMain
                   "$INSTDIR\upscale-tray.exe" "" "$INSTDIR\upscale-tray.exe" 0
   CreateShortcut  "$SMPROGRAMS\MLC Upscale\MLC Upscale Server.lnk" \
                   "$INSTDIR\upscale-server.exe" "" "$INSTDIR\upscale-server.exe" 0
+  CreateShortcut  "$SMPROGRAMS\MLC Upscale\MLC Upscale CLI.lnk" \
+                  "$INSTDIR\mlcupscale-cli.exe" "" "$INSTDIR\mlcupscale-cli.exe" 0
   CreateShortcut  "$SMPROGRAMS\MLC Upscale\Uninstall MLC Upscale.lnk" \
                   "$INSTDIR\uninstall.exe"
 
@@ -140,6 +145,7 @@ Section "Uninstall"
   Delete "$INSTDIR\upscale-client.exe"
   Delete "$INSTDIR\upscale-tray.exe"
   Delete "$INSTDIR\realesrgan-ncnn-vulkan.exe"
+  Delete "$INSTDIR\mlcupscale-cli.exe"
   Delete "$INSTDIR\uninstall.exe"
   
   RMDir /r "$INSTDIR\config"
@@ -149,6 +155,7 @@ Section "Uninstall"
 
   Delete "$SMPROGRAMS\MLC Upscale\MLC Upscale Tray.lnk"
   Delete "$SMPROGRAMS\MLC Upscale\MLC Upscale Server.lnk"
+  Delete "$SMPROGRAMS\MLC Upscale\MLC Upscale CLI.lnk"
   Delete "$SMPROGRAMS\MLC Upscale\Uninstall MLC Upscale.lnk"
   RMDir  "$SMPROGRAMS\MLC Upscale"
 

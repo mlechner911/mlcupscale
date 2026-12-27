@@ -112,8 +112,17 @@ tasks:
 
   build-windows-installer:
     desc: Build Windows NSIS installer
-    deps: [build-windows, binaries]
+    deps: [build-windows, binaries, prepare-cli-assets]
     cmds:
+      - mkdir -p build/installer
+      - cp build/upscale-server-windows-amd64.exe build/installer/
+      - cp build/upscale-client-windows-amd64.exe build/installer/
+      - cp build/upscale-tray-windows-amd64.exe build/installer/
+      - cp bin/realesrgan-ncnn-vulkan.exe build/installer/
+      - cp build/mlcupscale-cli-windows.exe build/installer/
+      - cp config/config.windows.yaml build/installer/config.yaml
+      - mkdir -p build/installer/models
+      - cp -r models/* build/installer/models/
       - makensis -V3 -DAPP_VERSION={{.VERSION}} deployments/windows/installer.nsi
 
   binaries:
@@ -125,6 +134,7 @@ tasks:
   build-engine-linux:
     desc: Build the C++ upscaler engine from source (Linux)
     dir: third_party/realesrgan-ncnn-vulkan
+    deps: [patch-engine-dependencies]
     cmds:
       - cmake -S src -B build -D ncnn_RUNTIME_CPU=ON -D ncnn_VULKAN=ON -D ncnn_BUILD_EXAMPLES=OFF
       - cmake --build build -j 4
@@ -136,6 +146,7 @@ tasks:
   build-engine-windows-cross:
     desc: Cross-compile the C++ upscaler engine for Windows (MinGW)
     dir: third_party/realesrgan-ncnn-vulkan
+    deps: [patch-engine-dependencies]
     vars:
       VULKAN_SDK_VER: "1.3.296.0"
     cmds:
@@ -159,6 +170,23 @@ tasks:
       - cmake --build build-win -j 4
       - mkdir -p ../../bin
       - cp build-win/realesrgan-ncnn-vulkan.exe ../../bin/realesrgan-ncnn-vulkan.exe
+
+  patch-engine-dependencies:
+    desc: Apply automated patches to upstream 3rd-party source code (e.g. for MinGW compatibility)
+    internal: true
+    cmds:
+      - |
+        FILE="third_party/realesrgan-ncnn-vulkan/src/ncnn/glslang/glslang/MachineIndependent/SymbolTable.h"
+        if [ -f "$FILE" ]; then
+          if ! grep -q "#include <cstdint>" "$FILE"; then
+            echo "Patching $FILE: Adding <cstdint> for uint32_t support..."
+            sed -i 's|#include "../Include/InfoSink.h"|#include "../Include/InfoSink.h"\n#include <cstdint>|' "$FILE"
+          else
+            echo "$FILE is already patched."
+          fi
+        else
+          echo "Warning: $FILE not found, skipping patch."
+        fi
 
   build-engines:
     desc: Build all engine binaries from source (Linux and Windows Cross)
